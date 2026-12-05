@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dinda's Cute Sky Adventure 🌸✨</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Playfair+Display:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --card-cream: #fffaf4;
+      --border-rose: #5c2a42;
+      --accent-pink: #f06292;
+      --text-dark: #331826;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #231942 0%, #5e548e 48%, #be95c4 82%, #f4acb7 100%);
+      font-family: 'Plus Jakarta Sans', sans-serif; color: #fff;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .pixel { font-family: 'Press Start 2P', monospace; line-height: 1.5; }
+    .serif { font-family: 'Playfair Display', serif; }
+
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: none; justify-content: space-between; align-items: center;
+      pointer-events: none; gap: 6px; flex-wrap: wrap;
+    }
+    .hud-pill {
+      background: rgba(255, 250, 244, 0.94); color: var(--text-dark);
+      border: 2.5px solid var(--border-rose); box-shadow: 0 3px 0 var(--border-rose);
+      padding: 6px 11px; border-radius: 20px; font-size: 11px; font-weight: 800;
+      pointer-events: auto; cursor: pointer;
+    }
+    .hud-pill:active { transform: translateY(2px); }
+
+    #mobileControls {
+      position: fixed; bottom: 22px; left: 20px; right: 20px; z-index: 20;
+      display: none; justify-content: space-between; align-items: flex-end;
+      pointer-events: none;
+    }
+    .dpad-group { display: flex; gap: 12px; pointer-events: auto; }
+    .ctrl-btn {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(255, 250, 244, 0.88); color: var(--text-dark);
+      border: 3px solid var(--border-rose); box-shadow: 0 5px 0 var(--border-rose);
+      font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed { transform: translateY(3px); box-shadow: 0 2px 0 var(--border-rose); background: #ffe0ec; }
+    #btnJump {
+      pointer-events: auto; width: 76px; height: 76px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff80ab, #e91e63); color: #fff;
+      border: 3px solid var(--border-rose); box-shadow: 0 5px 0 var(--border-rose);
+      font-size: 12px; font-weight: 800;
+    }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: rgba(20, 12, 36, 0.78); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .romantic-card {
+      background: var(--card-cream); color: var(--text-dark);
+      border: 4px solid var(--border-rose); box-shadow: 0 8px 0 var(--border-rose);
+      border-radius: 22px; padding: 22px 18px; max-width: 420px; width: 100%; text-align: center;
+      position: relative; max-height: 90vh; overflow-y: auto;
+    }
+    .btn-love {
+      background: linear-gradient(135deg, #f06292, #d81b60); color: #fff;
+      border: 3px solid var(--border-rose); box-shadow: 0 4px 0 var(--border-rose);
+      padding: 13px 18px; border-radius: 14px; font-weight: 800; font-size: 12px;
+      cursor: pointer; width: 100%; margin-top: 12px;
+    }
+    .btn-love:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border-rose); }
+
+    .letter-paper {
+      background: #fff; border: 2px solid #f8bbd0; border-radius: 14px;
+      padding: 20px 16px; text-align: center; margin-top: 10px;
+      box-shadow: inset 0 0 16px rgba(244, 143, 177, 0.15);
+      min-height: 110px; display: flex; align-items: center; justify-content: center;
+    }
+    .letter-paper p { font-size: 16px; font-weight: 700; line-height: 1.7; margin: 0; color: #331826; }
+    .cursor-blink { display: inline-block; width: 2px; height: 16px; background: #d81b60; animation: blink 0.7s infinite; vertical-align: middle; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body>
+
+  <audio id="bgAudio" src="those-eyes.mp3" loop preload="auto"></audio>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-pill" id="crystalHud">💎 0 / 5</div>
+    <button class="hud-pill" id="btnOutfit">👗 Ganti Baju</button>
+    <button class="hud-pill" id="btnMeow">🐱 Meow!</button>
+    <button class="hud-pill" id="btnMusic">🎵 Those Eyes</button>
+  </div>
+
+  <div id="mobileControls">
+    <div class="dpad-group">
+      <button class="ctrl-btn" id="btnLeft">◀</button>
+      <button class="ctrl-btn" id="btnRight">▶</button>
+    </div>
+    <button class="ctrl-btn" id="btnJump">LOMPAT</button>
+  </div>
+
+  <div class="overlay" id="startScreen">
+    <div class="romantic-card">
+      <div style="font-size: 11px; color: #d81b60; font-weight: 800; letter-spacing: 1px;">SPECIAL FOR DINDA 🌸🐱</div>
+      <h1 class="serif" style="font-size: 25px; margin: 8px 0;">Dinda's Cute<br><i style="color:#d81b60;">Sky Adventure</i></h1>
+      <p style="font-size: 13px; line-height: 1.6; color: #5c3344;">
+        Main bareng kucing putih lucumu! Lompati awan, pantul di <b>jamur gemes</b>, sundul <b>kotak kejutan</b>, kumpulkan <b>5 Kristal</b>, dan buka pesan dari <b>Laurent</b> di puncak langit ✨
+      </p>
+      <button class="btn-love pixel" id="btnStart" style="font-size:11px;">▶ Mulai Petualangan</button>
+      <p style="font-size: 11px; opacity: 0.75; margin-top: 10px;">
+        🎶 BGM: <i>Those Eyes - New West</i>
+      </p>
+    </div>
+  </div>
+
+  <div class="overlay" id="letterScreen" style="display:none;">
+    <div class="romantic-card">
+      <div style="font-size: 11px; color: #d81b60; font-weight: 800;">FOR DINDA, WITH LOVE 💌</div>
+      <h2 class="serif" style="font-size: 22px; margin: 4px 0;">Untuk <i>Dinda</i> ✨</h2>
+      <div style="font-size: 11px; color: #880e4f; font-style: italic; margin-bottom: 6px;">
+        ♪ Those Eyes - New West
+      </div>
+      
+      <div class="letter-paper">
+        <p id="typedLetter"></p>
+      </div>
+
+      <div id="letterActions" style="display:none;">
+        <button class="btn-love" id="btnHug">💖 Peluk Laurent Virtual ✨</button>
+        <button class="btn-love" id="btnReplay" style="background:#fff; color:#5c2a42; margin-top:8px; font-size:12px; padding:10px;">🔄 Main Lagi</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    // 1. PEMUTAR LAGU "THOSE EYES - NEW WEST"
+    const bgAudio = document.getElementById('bgAudio');
+    let audioCtx = null, synthTimer = null, isMusicOn = false, step = 0;
+
+    const thoseEyesNotes = [
+      392.00, 493.88, 587.33, 659.25, 587.33, 493.88,
+      329.63, 493.88, 587.33, 659.25, 587.33, 493.88,
+      261.63, 392.00, 493.88, 587.33, 493.88, 392.00,
+      293.66, 440.00, 587.33, 659.25, 587.33, 440.00
+    ];
+
+    function playSynthNote() {
+      if (!isMusicOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(thoseEyesNotes[step % thoseEyesNotes.length], audioCtx.currentTime);
+      step++;
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.085, audioCtx.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.9);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.95);
+    }
+
+    function startMusic() {
+      isMusicOn = true;
+      document.getElementById('btnMusic').innerText = '🎵 Those Eyes';
+      bgAudio.volume = 0.75;
+      bgAudio.play().catch(() => {
+        clearInterval(synthTimer);
+        playSynthNote();
+        synthTimer = setInterval(playSynthNote, 480);
+      });
+    }
+
+    document.getElementById('btnMusic').onclick = () => {
+      if (isMusicOn) {
+        isMusicOn = false; bgAudio.pause(); clearInterval(synthTimer);
+        document.getElementById('btnMusic').innerText = '🔇 Muted';
+      } else startMusic();
+    };
+
+    // 2. KOSTUM GEMES & KUCING PENDAMPING
+    const outfits = [
+      { name: "Pink Princess", dress: "#f06292", bow: "#ff4081", acc: "bow" },
+      { name: "Sky Angel", dress: "#4fc3f7", bow: "#ffd54f", acc: "crown" },
+      { name: "Lilac Cutie", dress: "#ba68c8", bow: "#f48fb1", acc: "catEars" }
+    ];
+    let outfitIdx = 0;
+
+    document.getElementById('btnOutfit').onclick = () => {
+      outfitIdx = (outfitIdx + 1) % outfits.length;
+      spawnBurst(player.x + 15, player.y + 20, outfits[outfitIdx].dress, 18);
+      floatingMsgs.push({ x: player.x + 15, y: player.y - 25, text: `✨ ${outfits[outfitIdx].name}!`, life: 1.2 });
+    };
+
+    const kitty = { x: 45, y: 200, vy: 0, facing: 1 };
+    document.getElementById('btnMeow').onclick = () => {
+      kitty.vy = -8;
+      spawnBurst(kitty.x, kitty.y - 10, "#ff80ab", 10);
+      floatingMsgs.push({ x: kitty.x, y: kitty.y - 24, text: "Meow~ Love you Dinda! 🐾", life: 1.2 });
+    };
+
+    // 3. DUNIA PETUALANGAN & RINTANGAN
+    let running = false, celebrate = false, frame = 0;
+    let cameraX = 0, crystalsCollected = 0;
+    let respawnPoint = { x: 80, y: 200 };
+    const GRAVITY = 0.5;
+
+    const player = {
+      x: 80, y: 200, w: 32, h: 46,
+      vx: 0, vy: 0, speed: 4.4, jumpPower: -11.2,
+      grounded: false, facing: 1, walkAnim: 0
+    };
+
+    let platforms = [], crystals = [], mushrooms = [], mysteryBoxes = [], checkpoints = [];
+    let particles = [], floatingMsgs = [], petals = [];
+    let goalGate = { x: 2050, y: 150, w: 68, h: 82 };
+
+    const laurentNotes = [
+      "I love listening to you ❤️",
+      "I love looking at you ✨",
+      "You're so strong, Dinda 🌸",
+      "Making your day better 💕",
+      "Just You, Dinda 💖"
+    ];
+
+    function buildLevel() {
+      const baseH = canvas.height - 135;
+      respawnPoint = { x: 80, y: baseH - 60 };
+
+      platforms = [
+        { x: 20, y: baseH, w: 220, h: 30, color: "#81c784", top: "#a5d6a7", moveX: 0 },
+        { x: 280, y: baseH - 30, w: 130, h: 24, color: "#f48fb1", top: "#f8bbd0", moveX: 0 },
+        { x: 460, y: baseH - 70, w: 120, h: 22, color: "#90caf9", top: "#bbdefb", moveX: 45, startX: 460, spd: 0.03 },
+        { x: 650, y: baseH - 45, w: 170, h: 26, color: "#ffe082", top: "#fff59d", moveX: 0 },
+        { x: 870, y: baseH - 115, w: 130, h: 24, color: "#f48fb1", top: "#f8bbd0", moveX: 0 },
+        { x: 1050, y: baseH - 140, w: 130, h: 22, color: "#ce93d8", top: "#e1bee7", moveX: 50, startX: 1050, spd: 0.032 },
+        { x: 1260, y: baseH - 95, w: 180, h: 26, color: "#81c784", top: "#a5d6a7", moveX: 0 },
+        { x: 1490, y: baseH - 135, w: 130, h: 24, color: "#f48fb1", top: "#f8bbd0", moveX: 0 },
+        { x: 1680, y: baseH - 165, w: 125, h: 22, color: "#90caf9", top: "#bbdefb", moveX: 40, startX: 1680, spd: 0.03 },
+        { x: 1880, y: baseH - 175, w: 250, h: 32, color: "#ffd54f", top: "#fff9c4", moveX: 0 }
+      ];
+
+      mushrooms = [
+        { x: 755, y: baseH - 63, w: 34, h: 18, squish: 0 },
+        { x: 1380, y: baseH - 113, w: 34, h: 18, squish: 0 }
+      ];
+
+      mysteryBoxes = [
+        { x: 330, y: baseH - 125, w: 30, h: 30, hit: false, msg: "Laurent loves you! 💖" },
+        { x: 1310, y: baseH - 190, w: 30, h: 30, hit: false, msg: "Senyum terus ya cantik 🌸" }
+      ];
+
+      checkpoints = [
+        { x: 675, y: baseH - 85, reached: false },
+        { x: 1280, y: baseH - 135, reached: false }
+      ];
+
+      crystals = [
+        { x: 345, y: baseH - 70, got: false },
+        { x: 772, y: baseH - 155, got: false },
+        { x: 935, y: baseH - 155, got: false },
+        { x: 1397, y: baseH - 205, got: false },
+        { x: 1555, y: baseH - 175, got: false }
+      ];
+
+      goalGate = { x: 2010, y: baseH - 257, w: 68, h: 82 };
+      player.x = respawnPoint.x; player.y = respawnPoint.y; player.vx = 0; player.vy = 0;
+      kitty.x = player.x - 28; kitty.y = player.y + 24;
+      cameraX = 0; crystalsCollected = 0;
+      document.getElementById('crystalHud').innerText = `💎 0 / 5`;
+    }
+
+    const input = { left: false, right: false };
+    function bindBtn(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', e => { e.preventDefault(); input[key] = true; el.classList.add('pressed'); });
+      el.addEventListener('pointerup', e => { e.preventDefault(); input[key] = false; el.classList.remove('pressed'); });
+      el.addEventListener('pointerleave', () => { input[key] = false; el.classList.remove('pressed'); });
+    }
+    bindBtn('btnLeft', 'left');
+    bindBtn('btnRight', 'right');
+
+    function doJump() {
+      if (running && player.grounded) {
+        player.vy = player.jumpPower;
+        player.grounded = false;
+        spawnBurst(player.x + player.w / 2, player.y + player.h, "#ffffff", 8);
+      }
+    }
+    document.getElementById('btnJump').addEventListener('pointerdown', e => { e.preventDefault(); doJump(); });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') doJump();
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
+    });
+
+    function startGame() {
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('letterScreen').style.display = 'none';
+      document.getElementById('hud').style.display = 'flex';
+      document.getElementById('mobileControls').style.display = 'flex';
+      celebrate = false; petals = [];
+      buildLevel();
+      startMusic();
+      running = true;
+      loop();
+    }
+    document.getElementById('btnStart').onclick = startGame;
+    document.getElementById('btnReplay').onclick = startGame;
+    // 4. GAMBAR AVATAR DINDA GEMES & KUCING LUCU
+    function drawCuteDinda(px, py) {
+      const look = outfits[outfitIdx];
+      ctx.save();
+      ctx.translate(px + player.w / 2, py + player.h / 2);
+      ctx.scale(player.facing, 1);
+
+      const legSwing = player.grounded && Math.abs(player.vx) > 0.2 ? Math.sin(player.walkAnim) * 5 : 0;
+
+      ctx.fillStyle = "#2b1b17";
+      ctx.beginPath(); ctx.roundRect(-14, -19, 14, 30, 6); ctx.fill();
+
+      ctx.fillStyle = "#ffe0b2";
+      ctx.fillRect(-7 + legSwing, 10, 6, 11);
+      ctx.fillRect(1 - legSwing, 10, 6, 11);
+      ctx.fillStyle = look.bow;
+      ctx.fillRect(-8 + legSwing, 19, 8, 4);
+      ctx.fillRect(1 - legSwing, 19, 8, 4);
+
+      ctx.fillStyle = look.dress;
+      ctx.beginPath();
+      ctx.moveTo(-9, -6); ctx.lineTo(9, -6);
+      ctx.lineTo(13, 12); ctx.lineTo(-13, 12);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = "#ffdbac";
+      ctx.beginPath(); ctx.roundRect(-12, -25, 24, 20, 8); ctx.fill();
+
+      ctx.fillStyle = "#2b1b17";
+      ctx.beginPath(); ctx.roundRect(-12, -26, 24, 7, [8, 8, 2, 2]); ctx.fill();
+
+      if (look.acc === "bow") {
+        ctx.fillStyle = look.bow;
+        ctx.beginPath(); ctx.arc(-8, -27, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-2, -27, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (look.acc === "crown") {
+        ctx.fillStyle = "#ffd54f";
+        ctx.beginPath();
+        ctx.moveTo(-7, -26); ctx.lineTo(-7, -33); ctx.lineTo(-2, -29);
+        ctx.lineTo(2, -34); ctx.lineTo(6, -29); ctx.lineTo(9, -33); ctx.lineTo(9, -26);
+        ctx.fill();
+      } else if (look.acc === "catEars") {
+        ctx.fillStyle = "#2b1b17";
+        ctx.beginPath(); ctx.moveTo(-10, -25); ctx.lineTo(-6, -34); ctx.lineTo(-1, -25); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(2, -25); ctx.lineTo(6, -34); ctx.lineTo(10, -25); ctx.fill();
+      }
+
+      ctx.fillStyle = "#1a1a1a";
+      ctx.beginPath(); ctx.arc(3, -16, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(9, -16, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(2.5, -17.5, 1.2, 1.2);
+      ctx.fillRect(8.5, -17.5, 1.2, 1.2);
+
+      ctx.fillStyle = "rgba(255, 105, 180, 0.55)";
+      ctx.beginPath(); ctx.ellipse(1, -12.5, 2.8, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(10.5, -12.5, 2.8, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = "#d81b60"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(6, -12.5, 2.2, 0.1, Math.PI - 0.1); ctx.stroke();
+
+      ctx.scale(player.facing, 1);
+      ctx.fillStyle = "rgba(51, 24, 38, 0.65)";
+      ctx.beginPath(); ctx.roundRect(-25, -47, 50, 15, 7); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 9px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Dinda 🌸", 0, -36);
+
+      ctx.restore();
+    }
+
+    function drawCuteKitty() {
+      const targetX = player.x - player.facing * 26;
+      const targetY = player.y + 26;
+      kitty.x += (targetX - kitty.x) * 0.12;
+      kitty.y += (targetY - kitty.y) * 0.12 + kitty.vy;
+      if (kitty.vy < 0) kitty.vy += 0.6; else kitty.vy = 0;
+
+      ctx.save();
+      ctx.translate(kitty.x, kitty.y + Math.sin(frame * 0.15) * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.roundRect(-10, -8, 20, 16, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-9, -7); ctx.lineTo(-6, -14); ctx.lineTo(-2, -7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(2, -7); ctx.lineTo(6, -14); ctx.lineTo(9, -7); ctx.fill();
+      ctx.fillStyle = "#222";
+      ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
+      ctx.fillStyle = "#ff80ab";
+      ctx.fillRect(-2, 0, 4, 2);
+      ctx.restore();
+    }
+
+    function spawnBurst(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2, spd = Math.random() * 4 + 1;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color });
+      }
+    }
+
+    // 5. TEKS PESAN YANG DIMINTA
+    const laurentLetter = "dinduy serindul tak kindul kindul Laurent";
+
+    function openFinalLetter() {
+      running = false;
+      celebrate = true;
+      document.getElementById('mobileControls').style.display = 'none';
+      document.getElementById('letterScreen').style.display = 'flex';
+
+      petals = Array.from({ length: 30 }, () => ({
+        x: Math.random() * canvas.width, y: Math.random() * -canvas.height,
+        sy: 1.5 + Math.random() * 1.5, sway: Math.random() * 6,
+        icon: Math.random() > 0.5 ? "🌸" : "💖"
+      }));
+
+      const el = document.getElementById('typedLetter');
+      const act = document.getElementById('letterActions');
+      el.innerHTML = ""; act.style.display = "none";
+      let idx = 0;
+
+      const typer = setInterval(() => {
+        if (idx < laurentLetter.length) {
+          el.innerHTML = laurentLetter.slice(0, idx + 1) + '<span class="cursor-blink"></span>';
+          idx++;
+        } else {
+          clearInterval(typer);
+          el.innerHTML = laurentLetter;
+          act.style.display = "block";
+        }
+      }, 45);
+    }
+
+    document.getElementById('btnHug').onclick = () => {
+      spawnBurst(cameraX + canvas.width / 2, canvas.height / 2, "#ff4081", 45);
+      document.getElementById('btnHug').innerText = "💖 Peluk Laurent Terkirim! 💖";
+    };
+
+    // 6. MAIN LOOP
+    const bgClouds = Array.from({ length: 12 }, (_, i) => ({
+      x: i * 240, y: 60 + (i % 3) * 55, w: 95 + (i % 2) * 35
+    }));
+
+    function loop() {
+      if (!running && !celebrate) return;
+      requestAnimationFrame(loop);
+      frame++;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      bgClouds.forEach(cl => {
+        const cx = ((cl.x - cameraX * 0.25 + frame * 0.2) % 2600 + 2600) % 2600 - 150;
+        ctx.beginPath();
+        ctx.arc(cx, cl.y, 24, 0, Math.PI * 2);
+        ctx.arc(cx + 22, cl.y - 8, 28, 0, Math.PI * 2);
+        ctx.arc(cx + 46, cl.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (running) {
+        if (input.left) { player.vx = -player.speed; player.facing = -1; player.walkAnim += 0.26; }
+        else if (input.right) { player.vx = player.speed; player.facing = 1; player.walkAnim += 0.26; }
+        else player.vx *= 0.75;
+
+        player.x += player.vx;
+        if (player.x < 10) player.x = 10;
+
+        player.vy += GRAVITY;
+        player.y += player.vy;
+        player.grounded = false;
+
+        platforms.forEach(p => {
+          if (p.moveX > 0) p.x = p.startX + Math.sin(frame * p.spd) * p.moveX;
+          if (
+            player.vy >= 0 &&
+            player.x + player.w - 6 > p.x &&
+            player.x + 6 < p.x + p.w &&
+            player.y + player.h >= p.y &&
+            player.y + player.h <= p.y + p.h + 14
+          ) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+        });
+
+        mysteryBoxes.forEach(mb => {
+          if (
+            player.vy < 0 &&
+            player.x + player.w > mb.x && player.x < mb.x + mb.w &&
+            player.y <= mb.y + mb.h && player.y >= mb.y
+          ) {
+            player.vy = 2;
+            if (!mb.hit) {
+              mb.hit = true;
+              spawnBurst(mb.x + 15, mb.y, "#ff80ab", 20);
+              floatingMsgs.push({ x: mb.x + 15, y: mb.y - 18, text: mb.msg, life: 1.4 });
+            }
+          }
+        });
+
+        mushrooms.forEach(m => {
+          if (m.squish > 0) m.squish--;
+          if (
+            player.vy >= 0 &&
+            player.x + player.w > m.x && player.x < m.x + m.w &&
+            player.y + player.h >= m.y && player.y + player.h <= m.y + m.h + 10
+          ) {
+            player.vy = -15.5;
+            player.grounded = false;
+            m.squish = 10;
+            spawnBurst(m.x + 17, m.y, "#ff4081", 15);
+            floatingMsgs.push({ x: m.x + 17, y: m.y - 20, text: "Boing! ✨", life: 1 });
+          }
+        });
+
+        if (player.y > canvas.height + 60) {
+          player.x = respawnPoint.x; player.y = respawnPoint.y; player.vy = 0;
+          kitty.x = player.x - 20; kitty.y = player.y + 20;
+          floatingMsgs.push({ x: player.x + 20, y: player.y - 20, text: "Ayo coba lagi sayang 🌸", life: 1.2 });
+        }
+
+        const targetCam = Math.max(0, player.x - canvas.width * 0.35);
+        cameraX += (targetCam - cameraX) * 0.1;
+      }
+
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+
+      platforms.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 11); ctx.fill();
+        ctx.fillStyle = p.top;
+        ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 8, [11, 11, 0, 0]); ctx.fill();
+      });
+
+      checkpoints.forEach(cp => {
+        if (!cp.reached && Math.abs(player.x - cp.x) < 28 && Math.abs(player.y - cp.y) < 40) {
+          cp.reached = true;
+          respawnPoint = { x: cp.x, y: cp.y - 10 };
+          spawnBurst(cp.x, cp.y, "#ffd54f", 14);
+          floatingMsgs.push({ x: cp.x, y: cp.y - 25, text: "Checkpoint Tersimpan! 🚩", life: 1.2 });
+        }
+        ctx.fillStyle = "#fff"; ctx.fillRect(cp.x, cp.y, 4, 40);
+        ctx.fillStyle = cp.reached ? "#ff4081" : "#b0bec5";
+        ctx.beginPath(); ctx.moveTo(cp.x + 4, cp.y); ctx.lineTo(cp.x + 26, cp.y + 10); ctx.lineTo(cp.x + 4, cp.y + 20); ctx.fill();
+      });
+
+      mushrooms.forEach(m => {
+        const sy = m.squish > 0 ? 4 : 0;
+        ctx.fillStyle = "#fff8e1";
+        ctx.fillRect(m.x + 11, m.y + 8 + sy, 12, 10 - sy);
+        ctx.fillStyle = "#ff4081";
+        ctx.beginPath(); ctx.arc(m.x + 17, m.y + 10 + sy, 17, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(m.x + 10, m.y + 4 + sy, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(m.x + 23, m.y + 4 + sy, 3, 0, Math.PI * 2); ctx.fill();
+      });
+
+      mysteryBoxes.forEach(mb => {
+        ctx.fillStyle = mb.hit ? "#d7ccc8" : "#ffca28";
+        ctx.strokeStyle = "#5c2a42"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(mb.x, mb.y, mb.w, mb.h, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#5c2a42"; ctx.font = "800 15px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(mb.hit ? "♥" : "?", mb.x + 15, mb.y + 21);
+      });
+
+      crystals.forEach(c => {
+        if (c.got) return;
+        const bobY = c.y + Math.sin(frame * 0.08) * 5;
+        ctx.font = "24px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("💎", c.x, bobY);
+
+        if (Math.hypot((player.x + player.w / 2) - c.x, (player.y + player.h / 2) - bobY) < 35) {
+          c.got = true;
+          crystalsCollected++;
+          document.getElementById('crystalHud').innerText = `💎 ${crystalsCollected} / 5`;
+          spawnBurst(c.x, bobY, "#ffd54f", 16);
+          const q = laurentNotes[crystalsCollected - 1] || "Love you Dinda! ✨";
+          floatingMsgs.push({ x: c.x, y: bobY - 22, text: q, life: 1.3 });
+        }
+      });
+
+      ctx.fillStyle = crystalsCollected >= 5 ? "#ff4081" : "#90a4ae";
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(goalGate.x, goalGate.y, goalGate.w, goalGate.h, [34, 34, 4, 4]);
+      ctx.fill(); ctx.stroke();
+      ctx.font = "30px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(crystalsCollected >= 5 ? "💌" : "🔒", goalGate.x + 34, goalGate.y + 50);
+
+      if (
+        running &&
+        player.x + player.w > goalGate.x && player.x < goalGate.x + goalGate.w &&
+        player.y + player.h > goalGate.y
+      ) {
+        if (crystalsCollected >= 5) {
+          spawnBurst(goalGate.x + 34, goalGate.y + 40, "#ff80ab", 35);
+          openFinalLetter();
+        } else if (frame % 60 === 0) {
+          floatingMsgs.push({ x: goalGate.x + 34, y: goalGate.y - 15, text: "Kumpulkan 5 Kristal dulu ya Dinda!", life: 1.2 });
+        }
+      }
+
+      drawCuteKitty();
+      drawCuteDinda(player.x, player.y);
+
+      floatingMsgs.forEach((m, idx) => {
+        m.y -= 0.9; m.life -= 0.016;
+        ctx.globalAlpha = Math.max(0, m.life);
+        ctx.fillStyle = "#fff9c4"; ctx.font = "800 12px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "center"; ctx.fillText(m.text, m.x, m.y);
+        if (m.life <= 0) floatingMsgs.splice(idx, 1);
+      });
+
+      particles.forEach((pt, idx) => {
+        pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.03;
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2); ctx.fill();
+        if (pt.life <= 0) particles.splice(idx, 1);
+      });
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      petals.forEach(p => {
+        p.y += p.sy; p.sway += 0.03; p.x += Math.sin(p.sway) * 1.2;
+        if (p.y > canvas.height + 20) { p.y = -20; p.x = Math.random() * canvas.width; }
+        ctx.font = "20px sans-serif"; ctx.fillText(p.icon, p.x, p.y);
+      });
+    }
+  </script>
+</body>
+</html>
